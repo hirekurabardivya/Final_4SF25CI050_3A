@@ -73,15 +73,15 @@ Parquet is columnar, stores data types, supports compression, column pruning and
 
 | Metric | Actual Result |
 |---|---|
-| Original CSV size | To be filled from notebook |
-| Original row count | To be filled from notebook |
-| Original column count | To be filled from notebook |
-| Corrupted records | To be filled from notebook |
-| Exact duplicate rows | To be filled from notebook |
-| Duplicate IDs removed | To be filled from notebook |
-| Final row count | To be filled from notebook |
-| Final column count | To be filled from notebook |
-| Parquet read-back row count | To be filled from notebook |
+| Original CSV size | 2.8GB|
+| Original row count | 7728394 |
+| Original column count | 46 |
+| Corrupted records | 0 |
+| Exact duplicate rows | 0 |
+| Duplicate IDs removed | 0 |
+| Final row count | 1504047 |
+| Final column count | 47 |
+| Parquet read-back row count | 1504047 |
 
 ### Challenges and Resolutions
 - **Large download:** Stream the download in chunks instead of loading the file into memory.
