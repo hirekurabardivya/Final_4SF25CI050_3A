@@ -1,151 +1,82 @@
 # Final_4SF25CI050_3A
 
-US Road Accident Analysis Using PySpark
+roblem statement
+Process and analyze a large real-world traffic accident CSV using Apache Spark. The project examines dataset structure and quality, detects malformed records, applies a justified schema, cleans and transforms the data, validates the result, and stores the processed dataset in Parquet format.
 
-Assignment Tasks and Implementation
+Dataset
+Name: US Accidents (2016–2023)
+File: US_Accidents_March23.csv
+Source repository: https://huggingface.co/datasets/ch1khang/us-accidents-2016-2023
+Direct CSV: https://huggingface.co/datasets/ch1khang/us-accidents-2016-2023/resolve/main/US_Accidents_March23.csv?download=true
+Reported source size: 3.06 GB
+Reported records: 7,728,394
+Reported columns: Verify using the downloaded CSV header and notebook output. Some dataset descriptions refer to 47 fields, while the current dataset viewer exposes 46; the notebook reads the actual header rather than hard-coding the count.
+Coverage: 49 US states, February 2016–March 2023.
+Do not commit the raw CSV or generated Parquet output to GitHub. Download the CSV when running the notebook.
 
-1: Dataset Acquisition
+Environment
+The notebook is prepared for Google Colab with PySpark installed from pip. The full CSV is approximately 3.06 GB, so ensure the runtime has enough free disk space and memory. A high-RAM runtime may be required. The notebook sets Spark shuffle partitions to 8 as a starting point; adjust based on the available runtime.
 
-Selected the US Accidents dataset containing real-world road accident information from 2016 to 2023.
+Steps performed
+Download the source CSV and record its exact file size.
+Read the header and build a permissive raw schema with a corrupt-record field.
+Print source columns, record count, schema, column count and sample rows.
+Detect malformed records using PERMISSIVE mode and _corrupt_record.
+Re-read using an explicit schema for numeric and boolean fields; keep identifiers and unverified categorical fields as strings.
+Profile nulls, duplicates, descriptive statistics and domain validity checks.
+Normalize text fields and parse timestamps.
+Remove records missing essential fields and deduplicate by accident ID.
+Preserve records with missing optional weather/location data; label selected missing categorical values as Unknown.
+Derive year, month, hour, date, incident duration and severity label; add source metadata.
+Validate final schema, record count, nulls and duplicate IDs.
+Write Snappy-compressed Parquet, read it back and compare counts/schema.
+Transformation rationale
+Text trimming: removes accidental whitespace from state, city and weather labels.
+Timestamp parsing: enables time-based aggregation and date dimensions.
+Required-field filtering: excludes records without an ID, valid severity or usable start timestamp.
+ID deduplication: treats ID as the accident business key.
+Unknown labels: retains records where selected categorical values are missing.
+Date dimensions: supports accident trends by year, month and hour.
+Duration: estimates reported incident duration from start and end timestamps; invalid negative durations remain null.
+Severity label: converts the 1–4 severity code into readable categories.
+Lineage column: records the source dataset name.
+Data quality strategy
+PERMISSIVE mode retains parseable records and places malformed input in _corrupt_record; the notebook displays and counts these records.
+Null counts are calculated across source fields.
+Exact duplicate rows and repeated accident IDs are measured.
+Severity, coordinate, distance and humidity domain checks are reported.
+Essential missing/invalid fields are filtered. Optional weather measurements are not filled with arbitrary values.
+Duplicate IDs are removed using dropDuplicates(["ID"]).
+CSV vs Parquet
+Parquet is columnar, stores data types, supports compression, column pruning and predicate pushdown. These features make it more efficient for repeated analytical queries than row-oriented text CSV.
 
-The dataset includes accident severity, location, weather conditions, road conditions, and accident timestamps.
+Run instructions
+Open US_Road_Accident_Analysis_PySpark.ipynb in Google Colab.
+Select a runtime with sufficient disk space and RAM.
+Run cells from top to bottom. The notebook downloads the CSV to /content/data/.
+Wait for all Spark actions and the Parquet write/read-back validation to finish.
+Record the actual execution results in this README; do not copy estimated counts as measured results.
+Take a screenshot of the generated us_accidents_parquet folder/Parquet part files in Colab's Files pane and save it as screenshots/parquet_output.png.
+Commit the notebook, README and screenshot to your public GitHub repository.
+Results (fill after running)
+Metric	Actual result
+Original CSV size	To be filled from notebook
+Original row count	To be filled from notebook
+Original column count	To be filled from notebook
+Corrupted records	To be filled from notebook
+Exact duplicate rows	To be filled from notebook
+Duplicate IDs removed	To be filled from notebook
+Final row count	To be filled from notebook
+Final column count	To be filled from notebook
+Parquet read-back row count	To be filled from notebook
+Challenges and resolutions
+Large download: stream the download in chunks instead of loading the file into memory.
+Schema uncertainty: inspect the real CSV header and explicitly type known numeric/boolean fields.
+Malformed records: use permissive parsing and retain a corrupt-record field for inspection.
+Missing values: distinguish essential fields from optional measurements to avoid unnecessary row loss.
+Large-scale processing: use Spark DataFrame operations instead of loading the full dataset into Pandas.
+Conclusion
+This project demonstrates a distributed data-processing workflow from raw CSV ingestion through schema validation, data-quality checks, meaningful transformations and Parquet storage. Complete the results table and observations only after a successful run on the downloaded dataset.
 
-The CSV dataset was obtained from Hugging Face.
-
-2: Dataset Upload and Environment Setup
-
-Configured the PySpark environment using Databricks.
-
-Uploaded the downloaded CSV dataset into Databricks so that Spark could access and process it.
-
-3: Dataset Understanding and Initial Analysis
-
-Loaded the CSV dataset into a PySpark DataFrame and performed initial analysis.
-
-The following operations were performed:
-
-- Displayed the dataset name and source URL.
-- Checked the original file size.
-- Read the CSV file into a DataFrame.
-- Printed all column names.
-- Counted the total number of records.
-- Displayed the DataFrame schema.
-- Counted the total number of columns.
-- Displayed sample records.
-- Identified important columns and their purposes.
-
-4: Reading CSV with Appropriate Options
-
-Read the CSV file using appropriate PySpark options.
-
-Configured options such as:
-
-- Header = True
-- Infer Schema = True (for initial exploration)
-- Appropriate delimiter
-- Handling of missing values
-- Parsing mode = PERMISSIVE
-
-These options help Spark correctly interpret the CSV data and handle records that cannot be parsed properly.
-
-5: Corrupted Record Detection
-
-Checked the dataset for malformed or corrupted records using Spark's PERMISSIVE parsing mode.
-
-Configured a separate column to capture corrupted records and filtered the DataFrame to identify them.
-
-This helps identify records that do not follow the expected CSV structure.
-
-If no corrupted records are found, this observation is documented in the project.
-
-6: Schema Validation and Creation
-
-Examined the inferred schema to verify whether the columns had appropriate data types.
-
-Important columns such as accident ID, severity, timestamps, temperature, and other numerical attributes were checked.
-
-Where necessary, a custom schema was created using StructType and StructField.
-
-This ensures that the dataset uses suitable data types for further analysis.
-
-7: Data Exploration and Quality Checks
-
-Performed data quality analysis to understand the condition of the original dataset.
-
-The following checks were performed:
-
-- Identified null values in different columns.
-- Checked duplicate records.
-- Identified inconsistent and invalid values.
-- Examined unexpected values.
-- Performed statistical analysis using describe() and summary().
-
-These checks help understand the quality of the dataset before applying transformations.
-
-8: Data Transformations
-
-Applied meaningful PySpark DataFrame transformations based on the road accident dataset.
-
-The transformations include:
-
-1. Column Renaming: Renamed selected columns to improve readability.
-2. Filtering: Filtered accident records based on relevant conditions.
-3. Adding Columns: Created new columns using withColumn().
-4. Column Casting: Converted columns into appropriate data types.
-5. Conditional Logic: Used when() and otherwise() to categorize accident records.
-6. Date Transformation: Extracted year, month, and day from accident timestamps.
-7. String Transformation: Applied string functions to clean and standardize text columns.
-8. Aggregation: Used groupBy(), count(), avg(), and other functions to summarize accident data.
-9. Sorting: Sorted accident records based on relevant attributes.
-
-These transformations help improve data quality and make the dataset suitable for analysis.
-
-Note: The final README should list only the transformations actually implemented in the notebook.
-
-9: Null Value Handling
-
-Identified and counted missing values in the dataset.
-
-Applied suitable null-handling techniques based on the importance and data type of each column.
-
-Methods such as fillna(), dropna(), and conditional replacement were considered.
-
-The objective was to handle missing values without unnecessarily removing useful accident records.
-
-10: Duplicate Removal
-
-Checked the dataset for duplicate records.
-
-Used dropDuplicates() or distinct() where appropriate to remove duplicate entries.
-
-Compared the record count before and after duplicate removal to verify the result.
-
-11: Final Data Validation
-
-After cleaning and transformation, performed final validation.
-
-The following checks were completed:
-
-- Displayed the final DataFrame schema.
-- Counted the final number of records.
-- Counted the final number of columns.
-- Verified null values.
-- Verified duplicate records.
-- Displayed sample records.
-- Compared original and final dataset statistics.
-
-This ensures that the processed dataset is consistent and ready for storage.
-
-12: Writing Processed Data to Parquet
-
-Saved the final transformed DataFrame in Parquet format using df.write.
-
-Selected an appropriate write mode and output directory.
-
-Read the saved Parquet data back into a new DataFrame to verify:
-
-- Successful file creation.
-- Schema consistency.
-- Record count.
-- Data availability.
-
+Attribution
+Dataset based on the US Accidents dataset by Sobhan Moosavi et al. Please retain appropriate attribution to the original dataset authors and consult the source repository's terms before redistribution.
